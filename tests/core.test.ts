@@ -1,0 +1,80 @@
+import "fake-indexeddb/auto";
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { createRepository, SolverDb } from "@/lib/db/dexie";
+import { parseBackup, toBackup } from "@/lib/export/backup";
+import { sampleData } from "@/lib/seed/sample";
+import { problemSchema, statementSchema, tableNames, tableSchemas } from "@/lib/validation/schemas";
+
+let n = 0;
+const repo = () => createRepository(new SolverDb(`test-${n++}`));
+
+describe("validation", () => {
+  it("rejects blank titles and statements", () => {
+    expect(problemSchema.safeParse({ ...sampleData.problems[0], title: "   " }).success).toBe(false);
+    expect(statementSchema.safeParse({ ...sampleData.statements[0], text: "" }).success).toBe(false);
+  });
+  it("accepts every sample record", () => {
+    for (const name of tableNames)
+      for (const row of sampleData[name]) expect(() => tableSchemas[name].parse(row)).not.toThrow();
+  });
+  it("keeps the sample solution on verified facts only", () => {
+    const facts = new Set(sampleData.statements.filter((s) => s.type === "verified_fact").map((s) => s.id));
+    for (const b of sampleData.solutionBlocks) expect(b.dependencyStatementIds.every((i) => facts.has(i))).toBe(true);
+  });
+});
+
+describe("storage", () => {
+  it("saving the sample twice makes no duplicates", async () => {
+    const r = repo();
+    await r.save(sampleData);
+    await r.save(sampleData);
+    const all = await r.exportAll();
+    for (const name of tableNames) expect(all[name]).toHaveLength(sampleData[name].length);
+  });
+  it("deleting an analysis removes its records", async () => {
+    const r = repo();
+    await r.save(sampleData);
+    await r.deleteProblem(sampleData.problems[0].id);
+    const all = await r.exportAll();
+    for (const name of tableNames) expect(all[name]).toHaveLength(0);
+  });
+  it("round-trips a backup", async () => {
+    const a = repo();
+    await a.save(sampleData);
+    const b = repo();
+    await b.replaceAll(parseBackup(toBackup(await a.exportAll())));
+    expect(await b.exportAll()).toEqual(await a.exportAll());
+  });
+  it("rejects bad backups", () => {
+    expect(() => parseBackup("nope")).toThrow(/JSON/);
+    expect(() => parseBackup('{"app":"other"}')).toThrow(/valid backup/);
+    expect(() => parseBackup(toBackup({ ...sampleData, problems: [] }))).toThrow(/without an analysis/);
+  });
+});
+
+describe("contrast", () => {
+  const css = readFileSync("src/styles/tokens.css", "utf8");
+  const [light, dark] = css.split(':root[data-theme="dark"]');
+  const vars = (s: string) => Object.fromEntries([...s.matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map((m) => [m[1], m[2]]));
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: string, b: string) => {
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  for (const [theme, block] of [["light", light], ["dark", dark]]) {
+    it(`${theme} theme is readable`, () => {
+      const v = vars(block);
+      for (const bg of [v.bg, v.surface, v.elevated]) {
+        expect(ratio(v.text, bg)).toBeGreaterThanOrEqual(4.5);
+        expect(ratio(v["text-muted"], bg)).toBeGreaterThanOrEqual(4.5);
+        expect(ratio(v["border-strong"], bg)).toBeGreaterThanOrEqual(3);
+      }
+      for (const bg of [v.primary, v["primary-hover"]]) expect(ratio(v["on-primary"], bg)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});

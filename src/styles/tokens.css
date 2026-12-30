@@ -1,0 +1,15 @@
+/* Colour tokens. Light is the default; dark applies from the system setting or the manual toggle. */
+:root {
+  color-scheme: light;
+  --bg: #F7F5EF; --surface: #EFEBE2; --elevated: #FCFAF5;
+  --primary: #3F6663; --primary-hover: #31514F; --on-primary: #FCFAF5; --secondary: #9DAF9F;
+  --fact: #6F91A8; --assumption: #B8945F; --unknown: #918B80; --warning: #A96F6F; --success: #6F8F72;
+  --text: #263330; --text-muted: #5A6661; --border: #D8D2C6; --border-strong: #827C70;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1D2422; --surface: #26302D; --elevated: #303B37;
+  --primary: #82AAA4; --primary-hover: #97BBB5; --on-primary: #1D2422; --secondary: #6F8274;
+  --fact: #8FAFC7; --assumption: #D0B078; --unknown: #A8A194; --warning: #CF9292; --success: #93B596;
+  --text: #E9E5DB; --text-muted: #A8B1AB; --border: #3B4642; --border-strong: #829189;
+}

@@ -1,0 +1,41 @@
+@import "tailwindcss";
+@import "@fontsource-variable/source-sans-3";
+@import "@fontsource-variable/source-serif-4";
+@import "../styles/tokens.css";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-secondary: var(--secondary);
+  --color-fact: var(--fact);
+  --color-assumption: var(--assumption);
+  --color-unknown: var(--unknown);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-ink: var(--text);
+  --color-muted: var(--text-muted);
+  --color-line: var(--border);
+  --color-control: var(--border-strong);
+  --font-sans: "Source Sans 3 Variable", system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", Georgia, serif;
+  --radius-card: 14px;
+  --radius-button: 10px;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.6; }
+  h1, h2 { font-family: var(--font-serif); font-weight: 600; line-height: 1.2; text-wrap: balance; }
+  h1 { font-size: clamp(1.875rem, 6vw, 2.5rem); letter-spacing: -0.01em; }
+  h2 { font-size: 1.375rem; }
+  p { max-width: 70ch; text-wrap: pretty; }
+  button, a, input, select, textarea, label { touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+}
