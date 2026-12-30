@@ -71,3 +71,58 @@ test("create, autosave, search, duplicate, archive and delete", async ({ page })
   await original.getByRole("button", { name: "Delete permanently" }).click();
   await expect(original).toHaveCount(0);
 });
+
+test("facts, breakdown and audit on a phone", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.setViewportSize({ width: 375, height: 800 });
+  const fits = async (name: string) => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: `test-results-shots/${name}-375.png`, fullPage: true });
+  };
+  await page.goto("./");
+  await page.getByRole("link", { name: "Start a new analysis" }).click();
+  await page.getByLabel("Title").fill("Client C: review cadence");
+  await page.getByRole("link", { name: "Next: fact ledger" }).click();
+
+  await page.getByRole("button", { name: "Add statement" }).click();
+  await expect(page.getByText("Error: Add the statement.")).toBeVisible();
+  for (const text of ["Clients expect a yearly review", "Reviews take three hours"]) {
+    await page.getByLabel("New statement").fill(text);
+    await page.getByRole("button", { name: "Add statement" }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: text })).toBeVisible();
+  }
+  const first = page.getByRole("listitem").filter({ hasText: "Clients expect" });
+  await first.getByText("Edit", { exact: true }).click();
+  await first.getByLabel("Source").fill("Practice notes");
+  await expect(first.getByText("✓ Saved")).toBeVisible();
+  await expect(page.getByText("Claims without a source: 1.")).toBeVisible();
+  await fits("facts");
+
+  await page.getByRole("link", { name: "Next: break it down" }).click();
+  await page.getByLabel("New component").fill("Preparation");
+  await page.getByRole("button", { name: "Add component" }).click();
+  await page.getByText("Add a part").click();
+  await page.getByLabel("Part name").fill("Data gathering");
+  await page.getByRole("button", { name: "Add part" }).click();
+  await expect(page.getByRole("heading", { name: "Data gathering" })).toBeVisible();
+  await page.getByLabel("Edit Preparation").click();
+  await page.getByLabel("Contradiction").first().fill("Notes disagree");
+  await expect(page.getByText("Contradiction", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("✓ Saved")).toBeVisible();
+  // A full-page screenshot resizes the viewport, so it is taken only once autosave has finished.
+  await fits("decompose");
+
+  await page.getByRole("link", { name: "Next: audit assumptions" }).click();
+  const item = page.getByRole("listitem").filter({ hasText: "Clients expect" });
+  await item.getByText("Question it").click();
+  await item.getByLabel("Verdict", { exact: true }).selectOption("rejected");
+  await expect(item.getByText("Add a reason")).toBeVisible();
+  await item.getByLabel("Reason for this verdict").fill("Never asked them");
+  await expect(item.getByText("✓ Saved")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Rejected: 1.")).toBeVisible();
+  await fits("audit");
+  expect(errors).toEqual([]);
+});

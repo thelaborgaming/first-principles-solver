@@ -7,6 +7,8 @@ import { getRepository } from "@/lib/db/dexie";
 import { storageMessage } from "@/lib/db/errors";
 import { confidentialityLabels, priorityLabels, statusLabels } from "@/lib/labels";
 import { problemSchema, type Tables } from "@/lib/validation/schemas";
+import { NextStep } from "./NextStep";
+import { StepNav } from "./StepNav";
 
 type Problem = Tables["problems"];
 type Draft = Record<keyof Problem, string>;
@@ -40,6 +42,7 @@ export function FramingForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [saveState, setSaveState] = useState<"idle" | "pending" | "saving" | "saved" | "blocked" | "failed">("idle");
   const [saveError, setSaveError] = useState("");
+  const [savedId, setSavedId] = useState("");
   const latest = useRef<Draft | null>(null);
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -59,7 +62,7 @@ export function FramingForm() {
         const found = (await getRepository().exportAll()).problems.find((p) => p.id === idFromAddress);
         if (cancelled) return;
         if (!found) return setLoadError("That analysis is not in this browser. It may have been deleted, or made on another device.");
-        ownId.current = found.id; latest.current = toDraft(found); setDraft(latest.current);
+        ownId.current = found.id; setSavedId(found.id); latest.current = toDraft(found); setDraft(latest.current);
       } catch (e) {
         if (!cancelled) setLoadError(storageMessage(e));
       }
@@ -77,6 +80,7 @@ export function FramingForm() {
     try {
       await getRepository().save({ problems: [{ ...value, updatedAt: new Date().toISOString() }] });
       if (latest.current === current) { dirty.current = false; setSaveState("saved"); }
+      setSavedId(value.id);
       if (!new URLSearchParams(window.location.search).get("id"))
         window.history.replaceState(null, "", `?id=${encodeURIComponent(value.id)}`);
     } catch (e) {
@@ -139,6 +143,8 @@ export function FramingForm() {
     <form className="flex flex-col gap-8" onSubmit={(e) => { e.preventDefault(); void flush(); }} noValidate>
       <p aria-live="polite" className="sticky top-0 z-10 -mx-4 border-b border-line bg-bg px-4 py-2 sm:-mx-8 sm:px-8">{status}</p>
 
+      {savedId && <StepNav id={savedId} current="framing" />}
+
       {group("The problem", <>
         <Field label="Title" hint="Needed before anything is saved." error={errors.title}>
           {(p) => <Input {...p} {...bind("title")} />}
@@ -176,7 +182,7 @@ export function FramingForm() {
 
       {group("Internal notes", area("internalNotes", "Notes for you only", "These will be left out of client-ready exports."))}
 
-      <p><Link href="/" className="inline-flex min-h-11 items-center rounded-button bg-primary px-5 py-2 font-semibold text-on-primary hover:bg-primary-hover">Back to your analyses</Link></p>
+      {savedId && <NextStep id={savedId} step="facts">Next: fact ledger</NextStep>}
     </form>
   );
 }

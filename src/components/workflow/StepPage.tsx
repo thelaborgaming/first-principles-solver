@@ -1,0 +1,33 @@
+"use client";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import type { ReactNode } from "react";
+import { ErrorState, LoadingState } from "@/components/ui";
+import type { Snapshot, Tables } from "@/lib/validation/schemas";
+import { StepNav, type Step } from "./StepNav";
+import { useWorkspace } from "./useWorkspace";
+
+export type StepData = Pick<Snapshot, "statements" | "components" | "audits"> & { problem: Tables["problems"] };
+
+/** Loads the analysis named in the address and shows one step of it. */
+export function StepPage({ step, children }: { step: Step; children: (data: StepData) => ReactNode }) {
+  const id = useSearchParams().get("id") ?? "";
+  const workspace = useWorkspace();
+  if (!workspace) return <LoadingState label="Opening analysis…" />;
+  if (!workspace.data) return <ErrorState message={workspace.failure} />;
+  const problem = workspace.data.problems.find((p) => p.id === id);
+  if (!problem)
+    return (
+      <ErrorState message="That analysis is not in this browser. It may have been deleted, or made on another device.">
+        <Link href="/" className="underline underline-offset-4">Back to your analyses</Link>
+      </ErrorState>
+    );
+  const mine = <T extends { problemId: string }>(rows: T[]) => rows.filter((r) => r.problemId === id);
+  return (
+    <div key={id} className="flex flex-col gap-6">
+      <StepNav id={id} current={step} />
+      <p className="break-words text-muted">{problem.title}</p>
+      {children({ problem, statements: mine(workspace.data.statements), components: mine(workspace.data.components), audits: mine(workspace.data.audits) })}
+    </div>
+  );
+}

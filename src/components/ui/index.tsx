@@ -56,6 +56,11 @@ const statuses = {
   rejected: { label: "Rejected", icon: "✕", tone: "text-warning" },
   unverified: { label: "Unverified", icon: "?", tone: "text-unknown" },
   unsupported: { label: "No source", icon: "▲", tone: "text-warning" },
+  contradiction: { label: "Contradiction", icon: "▲", tone: "text-warning" },
+  missing_evidence: { label: "Missing evidence", icon: "?", tone: "text-assumption" },
+  dependency: { label: "Has dependencies", icon: "↳", tone: "text-fact" },
+  incomplete: { label: "Truth or root cause missing", icon: "○", tone: "text-unknown" },
+  no_reason: { label: "Add a reason", icon: "▲", tone: "text-warning" },
 } as const;
 export type Status = keyof typeof statuses;
 

@@ -1,6 +1,6 @@
 # First Principles Solver — Professional Edition
 
-Milestones 1 and 2: setup, data model, browser storage, backup, dashboard and problem framing.
+Milestones 1 to 3: setup, browser storage, backup, dashboard, problem framing, fact ledger, breakdown and assumption audit.
 
 ## Privacy
 There is no server and no login. Analyses stay in the browser you type them into (IndexedDB).

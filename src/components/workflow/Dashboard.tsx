@@ -6,6 +6,7 @@ import { Button, Card, EmptyState, ErrorState, Field, Input, LoadingState, Selec
 import { getRepository } from "@/lib/db/dexie";
 import { duplicateAnalysis } from "@/lib/db/duplicate";
 import { storageMessage } from "@/lib/db/errors";
+import { newId } from "@/lib/ids";
 import { priorityLabels, statusLabels } from "@/lib/labels";
 import { defaultQuery, filterProblems, type ListQuery } from "@/lib/list";
 import { sampleData } from "@/lib/seed/sample";
@@ -137,7 +138,7 @@ export function Dashboard() {
                       <summary className="min-h-11 cursor-pointer py-2 font-semibold" aria-label={`Manage ${p.title}`}>Manage</summary>
                       <div className="flex flex-wrap gap-3 pt-1">
                         <Button variant="secondary" disabled={busy}
-                          onClick={() => run(() => getRepository().save(duplicateAnalysis(data, p.id, () => crypto.randomUUID(), new Date().toISOString())), "Copy created.")}>
+                          onClick={() => run(() => getRepository().save(duplicateAnalysis(data, p.id, newId, new Date().toISOString())), "Copy created.")}>
                           Duplicate
                         </Button>
                         {p.status === "archived"

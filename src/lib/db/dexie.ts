@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import Dexie from "dexie";
-import { tableNames, tableSchemas, type Snapshot, type TableName } from "@/lib/validation/schemas";
-import type { Repository } from "./repository";
+import { tableNames, tableSchemas, type Snapshot, type TableName, type Tables } from "@/lib/validation/schemas";
+import type { ChildTable, Repository } from "./repository";
 
 export class SolverDb extends Dexie {
   constructor(name = "first-principles-solver") {
@@ -40,7 +40,46 @@ export function createRepository(db: SolverDb): Repository {
     return await transaction(mode, [...tableNames], work);
   }
 
+  const touch = (problemId: string) => table("problems").update(problemId, { updatedAt: new Date().toISOString() });
+  const parse = (name: TableName, row: unknown) => (tableSchemas[name] as z.ZodType).parse(row) as object;
+
+  async function writeChild<K extends ChildTable>(name: K, row: Tables[K], mustExist: boolean) {
+    await atomically("rw", async () => {
+      if (!(await table("problems").get(row.problemId))) return;
+      // An audit is created on first edit, so it is anchored to its statement instead of itself.
+      if (name === "audits") {
+        if (!(await table("statements").get((row as Tables["audits"]).statementId))) return;
+      } else if (mustExist && !(await table(name).get(row.id))) return;
+      await table(name).put(parse(name, row));
+      await touch(row.problemId);
+    });
+  }
+
   return {
+    addChild: (name, row) => writeChild(name, row, false),
+    updateChild: (name, row) => writeChild(name, row, true),
+    deleteStatement: (id) =>
+      atomically("rw", async () => {
+        const found = (await table("statements").get(id)) as Tables["statements"] | undefined;
+        if (!found) return;
+        await table("statements").delete(id);
+        await table("audits").where("statementId").equals(id).delete();
+        const blocks = (await table("solutionBlocks").where("problemId").equals(found.problemId).toArray()) as Tables["solutionBlocks"][];
+        await table("solutionBlocks").bulkPut(blocks.map((b) => ({ ...b, dependencyStatementIds: b.dependencyStatementIds.filter((d) => d !== id) })));
+        await touch(found.problemId);
+      }),
+    deleteComponent: (id) =>
+      atomically("rw", async () => {
+        const found = (await table("components").get(id)) as Tables["components"] | undefined;
+        if (!found) return;
+        const queue = [id];
+        for (let next = queue.pop(); next; next = queue.pop()) {
+          const children = (await table("components").where("parentId").equals(next).toArray()) as Tables["components"][];
+          queue.push(...children.map((c) => c.id));
+          await table("components").delete(next);
+        }
+        await touch(found.problemId);
+      }),
     countProblems: async () => await table("problems").count(),
     save: (data) => atomically("rw", () => put(data)),
     deleteProblem: (id) =>

@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createRepository, SolverDb } from "@/lib/db/dexie";
+import { buildTree, countTypes, isUnsupported } from "@/lib/analysis";
 import { duplicateAnalysis } from "@/lib/db/duplicate";
 import { defaultQuery, filterProblems } from "@/lib/list";
 import { parseBackup, toBackup } from "@/lib/export/backup";
@@ -77,6 +78,40 @@ describe("dashboard", () => {
     expect(filterProblems(archived, defaultQuery)).toHaveLength(0);
     expect(filterProblems(archived, { ...defaultQuery, status: "all" })).toHaveLength(1);
     expect(filterProblems(archived, { ...defaultQuery, status: "all", search: "zzz" })).toHaveLength(0);
+  });
+});
+
+describe("ledger, breakdown and audit", () => {
+  it("counts types and unsupported claims", () => {
+    expect(countTypes(sampleData.statements)).toEqual({ verified_fact: 3, assumption: 3, belief: 1, unknown: 1 });
+    expect(sampleData.statements.filter(isUnsupported)).toHaveLength(1);
+  });
+  it("builds the component tree", () => {
+    const tree = buildTree(sampleData.components);
+    expect(tree.map((n) => n.name)).toEqual(["Spending need", "Income sources"]);
+    expect(tree[0].children.map((n) => n.name)).toEqual(["Essential spending"]);
+  });
+  it("deleting a statement removes its audit and solution links", async () => {
+    const r = repo();
+    await r.save(sampleData);
+    await r.deleteStatement("sample-s5");
+    await r.deleteStatement("sample-s1");
+    const all = await r.exportAll();
+    expect(all.audits.map((a) => a.statementId)).toEqual(["sample-s4"]);
+    expect(all.solutionBlocks[0].dependencyStatementIds).toEqual(["sample-s2", "sample-s3"]);
+  });
+  it("a late autosave cannot bring back deleted records", async () => {
+    const r = repo();
+    await r.save(sampleData);
+    await r.deleteComponent("sample-c1");
+    await r.deleteStatement("sample-s4");
+    await r.updateChild("components", sampleData.components[1]);
+    await r.updateChild("statements", sampleData.statements[3]);
+    await r.updateChild("audits", sampleData.audits[1]);
+    const all = await r.exportAll();
+    expect(all.components.map((c) => c.id)).toEqual(["sample-c3"]);
+    expect(all.statements.map((s) => s.id)).not.toContain("sample-s4");
+    expect(all.audits.map((a) => a.id)).toEqual(["sample-a5"]);
   });
 });
 
