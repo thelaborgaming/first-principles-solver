@@ -51,7 +51,7 @@ function BlockItem({ block, data, ids, index }: { block: Block; data: StepData; 
           <AreaField label="Reasoning" hint="Why this follows from the claims you tick." error={errors.reasoning} bound={bind("reasoning")} />
           <fieldset className="flex min-w-0 flex-col">
             <legend className="font-semibold">Claims this block depends on</legend>
-            {claims.length === 0 && <p className="text-muted">Add statements in the fact ledger first.</p>}
+            {claims.length === 0 && <p className="text-muted">Add claims in the Facts step first.</p>}
             {claims.map((s) => {
               const state = claimState(s, byStatement.get(s.id));
               return (
@@ -107,7 +107,7 @@ function Blocks(data: StepData) {
 
   return (
     <>
-      <p><strong>{usable.length} claims are safe to build on.</strong> Verified facts, and assumptions the audit validated.</p>
+      <p><strong>{usable.length} claims are safe to build on.</strong> Verified facts, and assumptions you validated in the Test step.</p>
       <form onSubmit={add} noValidate className="flex flex-col gap-3">
         <Field label="New solution block" error={error}>
           {(p) => <Input {...p} name="title" autoComplete="off" value={title} onChange={(e) => { setTitle(e.target.value); setError(""); }} />}
@@ -121,7 +121,7 @@ function Blocks(data: StepData) {
       <section aria-labelledby="discarded" className="border-t border-line pt-6">
         <h2 id="discarded">Discarded assumptions</h2>
         {discarded.length === 0 ? (
-          <p className="mt-2 text-muted">None rejected yet. <Link href={`/analysis/audit/?id=${encodeURIComponent(problem.id)}`} className="underline underline-offset-4">Open the audit</Link></p>
+          <p className="mt-2 text-muted">None rejected yet. <Link href={`/analysis/audit/?id=${encodeURIComponent(problem.id)}`} className="underline underline-offset-4">Open the Test step</Link></p>
         ) : (
           <ul className="mt-2 flex flex-col gap-3">
             {discarded.map((s) => (

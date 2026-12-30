@@ -34,10 +34,10 @@ function AuditItem({ statement, audit }: { statement: Tables["statements"]; audi
         <summary className="min-h-11 cursor-pointer py-2 font-semibold" aria-label={`Question it: ${statement.text}`}>Question it</summary>
         <div className="flex flex-col gap-4 pt-2">
           <AreaField label="Why do I believe this?" error={errors.whyBelieved} bound={bind("whyBelieved")} />
-          <AreaField label="Is this a law of reality or a convention?" error={errors.lawOrConvention} bound={bind("lawOrConvention")} />
+          <AreaField label="Is it a real limit, or just how it is usually done?" error={errors.lawOrConvention} bound={bind("lawOrConvention")} />
           <AreaField label="What supports it?" error={errors.evidenceFor} bound={bind("evidenceFor")} />
           <AreaField label="What evidence would prove it wrong?" error={errors.evidenceAgainst} bound={bind("evidenceAgainst")} />
-          <AreaField label="What happens if I remove it?" error={errors.ifRemoved} bound={bind("ifRemoved")} />
+          <AreaField label="What changes if it is not true?" error={errors.ifRemoved} bound={bind("ifRemoved")} />
           <SelectField label="Verdict" options={auditLabels} bound={bind("status")} />
           <AreaField label="Reason for this verdict" error={errors.reasoning} bound={bind("reasoning")} />
           <p aria-live="polite" className="text-muted">{status}</p>
@@ -54,9 +54,9 @@ function AuditList({ problem, statements, audits }: StepData) {
 
   if (items.length === 0)
     return (
-      <EmptyState title="Nothing to audit yet">
-        <p>Assumptions and beliefs from the fact ledger appear here.</p>
-        <Link href={`/analysis/facts/?id=${encodeURIComponent(problem.id)}`} className="inline-flex min-h-11 items-center underline underline-offset-4">Open the fact ledger</Link>
+      <EmptyState title="Nothing to test yet">
+        <p>Assumptions and beliefs from the Facts step appear here.</p>
+        <Link href={`/analysis/facts/?id=${encodeURIComponent(problem.id)}`} className="inline-flex min-h-11 items-center underline underline-offset-4">Open the Facts step</Link>
       </EmptyState>
     );
 
@@ -66,7 +66,7 @@ function AuditList({ problem, statements, audits }: StepData) {
         <strong>Unverified: {count("unverified")}.</strong> Validated: {count("validated")}. Weak: {count("weak")}. Rejected: {count("rejected")}.
       </p>
       <ul className="flex flex-col gap-3">{items.map((s) => <AuditItem key={s.id} statement={s} audit={byStatement.get(s.id)} />)}</ul>
-      <NextStep id={problem.id} step="rebuild">Next: rebuild</NextStep>
+      <NextStep id={problem.id} step="rebuild">Next: build the solution</NextStep>
     </>
   );
 }

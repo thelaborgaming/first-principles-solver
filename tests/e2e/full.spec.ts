@@ -6,7 +6,7 @@ const screens = ["", "analysis/framing/", "analysis/facts/", "analysis/decompose
 
 async function loadSample(page: Page) {
   await page.goto("./");
-  await page.getByRole("button", { name: "Load sample analysis" }).click();
+  await page.getByRole("button", { name: "See a worked example" }).click();
   await expect(page.getByRole("heading", { name: "Client A: retirement income gap" })).toBeVisible();
 }
 const open = (page: Page, screen: string) => page.goto(`./${screen}${screen ? "?id=sample-client-a" : ""}`);
@@ -96,4 +96,20 @@ test("a new analysis can be started with the keyboard", async ({ page }) => {
   for (let i = 0; i < 8 && !(await link.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("Title")).toBeVisible();
+});
+
+test("a newcomer is told what to do", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("./");
+  await expect(page.getByText("First-principles thinking means")).toBeVisible();
+  await page.screenshot({ path: "test-results-shots/help-home.png", fullPage: true });
+  await page.getByRole("link", { name: "Start a new analysis" }).click();
+  await expect(page.getByText("Step 1 of 8")).toBeVisible();
+  await expect(page.getByText("Better: “I need to get")).toBeVisible();
+  await page.screenshot({ path: "test-results-shots/help-problem.png" });
+  await page.getByLabel("Title").fill("Commute");
+  await page.getByRole("link", { name: "Next: list the facts" }).click();
+  await expect(page.getByText("Verified fact (you can show proof)")).toBeVisible();
+  await expect(page.getByText("Probably true, not checked yet.")).toBeVisible();
+  await page.screenshot({ path: "test-results-shots/help-facts.png" });
 });

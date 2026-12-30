@@ -11,7 +11,7 @@ for (const theme of ["light", "dark"] as const)
       await page.emulateMedia({ colorScheme: theme });
       await page.setViewportSize({ width, height: 800 });
       await page.goto("./");
-      await page.getByRole("button", { name: "Load sample analysis" }).click();
+      await page.getByRole("button", { name: "See a worked example" }).click();
       await expect(page.getByRole("heading", { name: "Client A: retirement income gap" })).toBeVisible();
       await page.reload();
       await expect(page.getByRole("heading", { name: "Client A: retirement income gap" })).toBeVisible();
@@ -25,7 +25,7 @@ for (const theme of ["light", "dark"] as const)
 
 test("backup downloads and restores", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "Load sample analysis" }).click();
+  await page.getByRole("button", { name: "See a worked example" }).click();
   await expect(page.getByRole("heading", { name: "Client A: retirement income gap" })).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download backup" }).click()]);
   await page.locator('input[type="file"]').setInputFiles(await download.path());
@@ -84,7 +84,7 @@ test("facts, breakdown and audit on a phone", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("link", { name: "Start a new analysis" }).click();
   await page.getByLabel("Title").fill("Client C: review cadence");
-  await page.getByRole("link", { name: "Next: fact ledger" }).click();
+  await page.getByRole("link", { name: "Next: list the facts" }).click();
 
   await page.getByRole("button", { name: "Add statement" }).click();
   await expect(page.getByText("Error: Add the statement.")).toBeVisible();
@@ -114,7 +114,7 @@ test("facts, breakdown and audit on a phone", async ({ page }) => {
   // A full-page screenshot resizes the viewport, so it is taken only once autosave has finished.
   await fits("decompose");
 
-  await page.getByRole("link", { name: "Next: audit assumptions" }).click();
+  await page.getByRole("link", { name: "Next: test your assumptions" }).click();
   const item = page.getByRole("listitem").filter({ hasText: "Clients expect" });
   await item.getByText("Question it").click();
   await item.getByLabel("Verdict", { exact: true }).selectOption("rejected");

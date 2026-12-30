@@ -5,7 +5,7 @@ import { countTypes, isUnsupported } from "@/lib/analysis";
 import { getRepository } from "@/lib/db/dexie";
 import { storageMessage } from "@/lib/db/errors";
 import { newId } from "@/lib/ids";
-import { levelLabels, typeLabels } from "@/lib/labels";
+import { levelLabels, typeHints, typeLabels } from "@/lib/labels";
 import { statementSchema, type Tables } from "@/lib/validation/schemas";
 import { AreaField, SelectField } from "./fields";
 import { NextStep } from "./NextStep";
@@ -50,11 +50,11 @@ function AddStatement({ problemId }: { problemId: string }) {
           {(p) => <Textarea {...p} ref={input} name="text" rows={2} autoComplete="off" value={text} onChange={(e) => { setText(e.target.value); setError(""); }} />}
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Type">{(p) => (
+          <Field label="Type" hint={typeHints[type as keyof typeof typeHints]}>{(p) => (
             <Select {...p} name="type" value={type} onChange={(e) => setType(e.target.value)}>
               {Object.entries(typeLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </Select>)}</Field>
-          <Field label="Source">{(p) => <Input {...p} name="source" autoComplete="off" maxLength={200} value={source} onChange={(e) => setSource(e.target.value)} />}</Field>
+          <Field label="Source" hint="Where it came from, if anywhere.">{(p) => <Input {...p} name="source" autoComplete="off" maxLength={200} value={source} onChange={(e) => setSource(e.target.value)} />}</Field>
         </div>
         <div><Button type="submit">Add statement</Button></div>
         {failure && <ErrorState message={failure} />}
@@ -114,7 +114,7 @@ function Ledger({ problem, statements }: StepData) {
       </p>
       <AddStatement problemId={problem.id} />
       {statements.length === 0 ? (
-        <p className="text-muted">Nothing recorded yet. Start with what you believe is causing the problem.</p>
+        <p className="text-muted">Nothing recorded yet. Start with what you think is causing the problem.</p>
       ) : (
         <>
           <Field label="Show">{(p) => (

@@ -8,6 +8,7 @@ import { storageMessage } from "@/lib/db/errors";
 import { confidentialityLabels, priorityLabels, statusLabels } from "@/lib/labels";
 import { problemSchema, type Tables } from "@/lib/validation/schemas";
 import { NextStep } from "./NextStep";
+import { StepGuide } from "./StepGuide";
 import { StepNav } from "./StepNav";
 
 type Problem = Tables["problems"];
@@ -144,12 +145,13 @@ export function FramingForm() {
       <p aria-live="polite" className="sticky top-0 z-10 -mx-4 border-b border-line bg-bg px-4 py-2 sm:-mx-8 sm:px-8">{status}</p>
 
       {savedId && <StepNav id={savedId} current="framing" />}
+      <StepGuide step="framing" startOpen={!idFromAddress} />
 
       {group("The problem", <>
-        <Field label="Title" hint="Needed before anything is saved." error={errors.title}>
+        <Field label="Title" hint="A short name. Needed before anything is saved." error={errors.title}>
           {(p) => <Input {...p} {...bind("title")} />}
         </Field>
-        {area("description", "Description", "What is happening, in plain terms.")}
+        {area("description", "Description", "What is happening? Describe the situation, not the fix.")}
         <Field label="Category" error={errors.category}>{(p) => <Input {...p} {...bind("category")} placeholder="Retirement planning…" />}</Field>
         <div className="grid gap-4 sm:grid-cols-2">
           {choice("priority", "Priority", priorityLabels)}
@@ -158,12 +160,13 @@ export function FramingForm() {
       </>)}
 
       {group("Why it matters", <>
-        {area("whyItMatters", "Why this problem matters")}
+        {area("whyItMatters", "Why this problem matters", "What happens if nothing changes?")}
         {area("desiredOutcome", "Desired outcome", "What will be true when it is solved.")}
-        {area("successMetrics", "How you will measure success")}
+        {area("successMetrics", "How you will measure success", "For example: on time on 4 of 5 days.")}
       </>)}
 
       {group("Constraints", <>
+        <p className="text-muted">Limits your answer has to work within. Leave blank any that do not apply.</p>
         {area("constraintTime", "Time")}
         {area("constraintMoney", "Money")}
         {area("constraintPeople", "People")}
@@ -182,7 +185,7 @@ export function FramingForm() {
 
       {group("Internal notes", area("internalNotes", "Notes for you only", "These will be left out of client-ready exports."))}
 
-      {savedId && <NextStep id={savedId} step="facts">Next: fact ledger</NextStep>}
+      {savedId && <NextStep id={savedId} step="facts">Next: list the facts</NextStep>}
     </form>
   );
 }

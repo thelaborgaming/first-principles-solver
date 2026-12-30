@@ -128,7 +128,7 @@ function Tree({ problem, components }: StepData) {
       {roots.length === 0
         ? <p className="text-muted">No components yet. Name the few parts the problem cannot exist without.</p>
         : <Branch nodes={roots} />}
-      <NextStep id={problem.id} step="audit">Next: audit assumptions</NextStep>
+      <NextStep id={problem.id} step="audit">Next: test your assumptions</NextStep>
     </>
   );
 }

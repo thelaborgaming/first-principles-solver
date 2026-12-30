@@ -11,3 +11,7 @@ export const dimensionLabels = {
   scalability: ["Scalability", "5 means grows easily"], complexity: ["Complexity", "5 means simplest"],
   reversibility: ["Reversibility", "5 means easy to undo"], client_acceptability: ["Client acceptability", "5 means readily accepted"],
 } as const;
+export const typeHints = {
+  verified_fact: "You can show proof.", assumption: "Probably true, not checked yet.",
+  belief: "An opinion or preference.", unknown: "Nobody has found out yet.",
+} as const;

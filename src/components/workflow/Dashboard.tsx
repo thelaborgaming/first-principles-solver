@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button, Card, EmptyState, ErrorState, Field, Input, LoadingState, Select, StatusBadge } from "@/components/ui";
 import { getRepository } from "@/lib/db/dexie";
+import { HowItWorks } from "./HowItWorks";
 import { duplicateAnalysis, fromTemplate, toTemplate } from "@/lib/db/duplicate";
 import { storageMessage } from "@/lib/db/errors";
 import { newId } from "@/lib/ids";
@@ -76,7 +77,7 @@ export function Dashboard() {
                 await navigator.storage?.persist?.().catch(() => false);
                 await getRepository().save(sampleData);
               }, "Sample analysis loaded.")}>
-              Load sample analysis
+              See a worked example
             </Button>
           </div>
         </EmptyState>
@@ -169,6 +170,7 @@ export function Dashboard() {
           )}
         </>
       )}
+      <HowItWorks startOpen={analyses.length === 0} />
       {templates.length > 0 && (
         <section aria-labelledby="templates-heading" className="flex flex-col gap-4 border-t border-line pt-6">
           <h2 id="templates-heading">Templates</h2>

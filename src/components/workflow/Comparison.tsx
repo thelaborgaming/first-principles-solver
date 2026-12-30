@@ -86,7 +86,7 @@ function Compare({ problem, comparisons }: StepData) {
       </table>
       <AreaField label="Recommendation and reasoning" error={errors.recommendation} bound={bind("recommendation")} />
       <p aria-live="polite" className="text-muted empty:hidden">{status}</p>
-      <NextStep id={problem.id} step="plan">Next: action plan</NextStep>
+      <NextStep id={problem.id} step="plan">Next: plan the actions</NextStep>
     </>
   );
 }

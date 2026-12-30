@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { ErrorState, LoadingState } from "@/components/ui";
 import type { Snapshot, Tables } from "@/lib/validation/schemas";
+import { StepGuide } from "./StepGuide";
 import { StepNav, type Step } from "./StepNav";
 import { useWorkspace } from "./useWorkspace";
 
@@ -23,16 +24,21 @@ export function StepPage({ step, children }: { step: Step; children: (data: Step
       </ErrorState>
     );
   const mine = <T extends { problemId: string }>(rows: T[]) => rows.filter((r) => r.problemId === id);
+  const data: StepData = {
+    problem,
+    statements: mine(workspace.data.statements), components: mine(workspace.data.components), audits: mine(workspace.data.audits),
+    solutionBlocks: mine(workspace.data.solutionBlocks), comparisons: mine(workspace.data.comparisons),
+    actionItems: mine(workspace.data.actionItems), exportRecords: mine(workspace.data.exportRecords), versions: mine(workspace.data.versions),
+  };
+  // A step with nothing in it yet opens its example.
+  const work = { facts: data.statements, decompose: data.components, audit: data.audits, rebuild: data.solutionBlocks,
+    compare: data.comparisons, plan: data.actionItems, export: data.exportRecords, framing: [problem], history: data.versions };
   return (
     <div key={id} className="flex flex-col gap-6">
       <StepNav id={id} current={step} />
       <p className="break-words text-muted print:hidden">{problem.title}</p>
-      {children({
-        problem,
-        statements: mine(workspace.data.statements), components: mine(workspace.data.components), audits: mine(workspace.data.audits),
-        solutionBlocks: mine(workspace.data.solutionBlocks), comparisons: mine(workspace.data.comparisons),
-        actionItems: mine(workspace.data.actionItems), exportRecords: mine(workspace.data.exportRecords), versions: mine(workspace.data.versions),
-      })}
+      {step !== "history" && <StepGuide step={step} startOpen={work[step].length === 0} />}
+      {children(data)}
     </div>
   );
 }
