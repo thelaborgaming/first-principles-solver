@@ -2,6 +2,8 @@ import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createRepository, SolverDb } from "@/lib/db/dexie";
+import { duplicateAnalysis } from "@/lib/db/duplicate";
+import { defaultQuery, filterProblems } from "@/lib/list";
 import { parseBackup, toBackup } from "@/lib/export/backup";
 import { sampleData } from "@/lib/seed/sample";
 import { problemSchema, statementSchema, tableNames, tableSchemas } from "@/lib/validation/schemas";
@@ -50,6 +52,31 @@ describe("storage", () => {
     expect(() => parseBackup("nope")).toThrow(/JSON/);
     expect(() => parseBackup('{"app":"other"}')).toThrow(/valid backup/);
     expect(() => parseBackup(toBackup({ ...sampleData, problems: [] }))).toThrow(/without an analysis/);
+  });
+});
+
+describe("dashboard", () => {
+  it("duplicates an analysis with its own linked records", async () => {
+    let i = 0;
+    const r = repo();
+    await r.save(sampleData);
+    await r.save(duplicateAnalysis(sampleData, "sample-client-a", () => `new-${i++}`, "2026-12-30T00:00:00.000Z"));
+    const all = await r.exportAll();
+    expect(all.problems).toHaveLength(2);
+    const copy = all.problems.find((p) => p.title.startsWith("Copy of"))!;
+    const mine = new Set(all.statements.filter((s) => s.problemId === copy.id).map((s) => s.id));
+    expect(mine.size).toBe(sampleData.statements.length);
+    for (const a of all.audits.filter((a) => a.problemId === copy.id)) expect(mine.has(a.statementId)).toBe(true);
+    for (const b of all.solutionBlocks.filter((b) => b.problemId === copy.id))
+      expect(b.dependencyStatementIds.every((d) => mine.has(d))).toBe(true);
+    const parts = all.components.filter((c) => c.problemId === copy.id);
+    for (const c of parts.filter((c) => c.parentId)) expect(parts.some((p) => p.id === c.parentId)).toBe(true);
+  });
+  it("hides archived analyses unless asked", () => {
+    const archived = [{ ...sampleData.problems[0], status: "archived" as const }];
+    expect(filterProblems(archived, defaultQuery)).toHaveLength(0);
+    expect(filterProblems(archived, { ...defaultQuery, status: "all" })).toHaveLength(1);
+    expect(filterProblems(archived, { ...defaultQuery, status: "all", search: "zzz" })).toHaveLength(0);
   });
 });
 
