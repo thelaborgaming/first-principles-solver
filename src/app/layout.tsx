@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <a href="#main" className="sr-only focus:not-sr-only focus:block focus:p-4">Skip to content</a>
         <div className="mx-auto w-full max-w-3xl px-4 pb-16 sm:px-8">
-          <header className="flex justify-end py-4"><ThemeToggle /></header>
+          <header className="flex justify-end py-4 print:hidden"><ThemeToggle /></header>
           <main id="main">{children}</main>
         </div>
       </body>

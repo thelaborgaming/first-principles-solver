@@ -32,6 +32,9 @@ export const sampleData: Snapshot = {
     deadline: "2027-03-31",
     stakeholders: "Client A, partner, adviser",
     confidentialityLevel: "confidential",
+    conventionalApproach: "Recommend a higher-return product to close the gap.",
+    recommendation: "",
+    isTemplate: false,
     successMetrics: "Essential spending fully covered by dependable income. Plan still works if work stops a year early.",
     reviewDate: "2027-06-30",
     createdAt: at,
@@ -87,4 +90,5 @@ export const sampleData: Snapshot = {
     { id: "sample-t3", problemId: P, position: 2, title: "Discuss part-time work after 63", owner: "Adviser", effort: "low", cost: "S$0", impact: "medium", dependency: "", dueDate: "2027-05-31", status: "todo", isExperiment: false },
   ],
   exportRecords: [],
+  versions: [],
 };

@@ -2,9 +2,10 @@ import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createRepository, SolverDb } from "@/lib/db/dexie";
-import { buildTree, countTypes, isUnsupported } from "@/lib/analysis";
-import { duplicateAnalysis } from "@/lib/db/duplicate";
+import { buildTree, claimState, countTypes, isUnsupported, riskiest, weakDependencies } from "@/lib/analysis";
+import { duplicateAnalysis, fromTemplate, toTemplate } from "@/lib/db/duplicate";
 import { defaultQuery, filterProblems } from "@/lib/list";
+import { buildReport, toMarkdown, type ReportData } from "@/lib/export/report";
 import { parseBackup, toBackup } from "@/lib/export/backup";
 import { sampleData } from "@/lib/seed/sample";
 import { problemSchema, statementSchema, tableNames, tableSchemas } from "@/lib/validation/schemas";
@@ -112,6 +113,92 @@ describe("ledger, breakdown and audit", () => {
     expect(all.components.map((c) => c.id)).toEqual(["sample-c3"]);
     expect(all.statements.map((s) => s.id)).not.toContain("sample-s4");
     expect(all.audits.map((a) => a.id)).toEqual(["sample-a5"]);
+  });
+});
+
+const bundle = (): ReportData => ({
+  ...structuredClone(sampleData),
+  problem: { ...sampleData.problems[0], internalNotes: "SECRET-NOTE", stakeholders: "SECRET-PEOPLE" },
+});
+const options = { kind: "full", audience: "client", version: 2, date: "30 Dec 2026" } as const;
+
+describe("rebuild, export, templates and history", () => {
+  it("only treats verified facts and validated assumptions as safe", () => {
+    const by = (id: string) => sampleData.statements.find((s) => s.id === id)!;
+    expect(claimState(by("sample-s1"))).toBe("usable");
+    expect(claimState(by("sample-s5"), sampleData.audits[0])).toBe("rejected");
+    expect(claimState(by("sample-s4"), sampleData.audits[1])).toBe("unproven");
+    const block = { ...sampleData.solutionBlocks[0], dependencyStatementIds: ["sample-s1", "sample-s4"] };
+    expect(weakDependencies(block, sampleData.statements, sampleData.audits).map((s) => s.id)).toEqual(["sample-s4"]);
+    expect(riskiest(sampleData.statements, sampleData.audits, [block])[0].id).toBe("sample-s4");
+  });
+  it("keeps internal material out of client-ready documents", () => {
+    for (const kind of ["summary", "full"] as const) {
+      const data = bundle();
+      data.statements[0].verificationNote = "SECRET-CHECK";
+      data.statements[0].source = "SECRET-SOURCE";
+      data.components[0].contradiction = "SECRET-CLASH";
+      const client = toMarkdown(buildReport(data, { ...options, kind }));
+      expect(client).not.toContain("SECRET");
+      expect(client).toContain("Version 2");
+      expect(client).toContain("Confidential");
+      expect(client).toContain("Assumptions set aside");
+      const internal = toMarkdown(buildReport(data, { ...options, kind, audience: "internal" }));
+      expect(internal).toContain("SECRET-NOTE");
+    }
+  });
+  it("says when the solution rests on unverified claims", () => {
+    const data = bundle();
+    data.solutionBlocks[0].dependencyStatementIds.push("sample-s4");
+    expect(toMarkdown(buildReport(data, options))).toContain("Not yet verified");
+  });
+  it("escapes user text in Markdown", () => {
+    const data = bundle();
+    data.problem.description = "# not a heading <script> [x](y)";
+    const md = toMarkdown(buildReport(data, options));
+    expect(md).toContain("\\# not a heading \\<script\\> \\[x\\](y)");
+  });
+  it("makes templates without client particulars", async () => {
+    let i = 0;
+    const r = repo();
+    await r.save(sampleData);
+    await r.save(toTemplate(await r.exportAll(), "sample-client-a", () => `t-${i++}`, "2026-12-30T00:00:00.000Z"));
+    let all = await r.exportAll();
+    const template = all.problems.find((p) => p.isTemplate)!;
+    const claims = all.statements.filter((s) => s.problemId === template.id);
+    expect(claims.every((s) => !s.source && s.type !== "verified_fact")).toBe(true);
+    expect(all.audits.filter((a) => a.problemId === template.id)).toHaveLength(0);
+    await r.save(fromTemplate(all, template.id, () => `u-${i++}`, "2026-12-30T00:00:00.000Z"));
+    all = await r.exportAll();
+    expect(all.problems.filter((p) => !p.isTemplate)).toHaveLength(2);
+  });
+  it("restores a version and can undo the restore", async () => {
+    const r = repo();
+    await r.save(sampleData);
+    await r.saveVersion("sample-client-a", "start");
+    await r.deleteStatement("sample-s5");
+    let all = await r.exportAll();
+    expect(all.versions.map((v) => v.label)).toContain("Before deleting a statement");
+    await r.restoreVersion(all.versions.find((v) => v.label === "start")!.id);
+    all = await r.exportAll();
+    expect(all.statements).toHaveLength(8);
+    expect(all.audits).toHaveLength(2);
+    expect(all.versions.map((v) => v.label)).toContain("Before restoring");
+  });
+  it("accepts a backup made before version history", () => {
+    const { versions: _versions, ...older } = sampleData;
+    void _versions;
+    const file = JSON.stringify({ app: "first-principles-solver", formatVersion: 1, data: older });
+    expect(parseBackup(file).versions).toEqual([]);
+  });
+  it("an open editor cannot undo reordering or the experiment mark", async () => {
+    const r = repo();
+    await r.save(sampleData);
+    await r.reorder("actionItems", ["sample-t3", "sample-t1", "sample-t2"]);
+    await r.setExperiment("sample-client-a", "sample-t2");
+    await r.updateChild("actionItems", sampleData.actionItems[0]);
+    const first = (await r.exportAll()).actionItems.find((a) => a.id === "sample-t1")!;
+    expect([first.position, first.isExperiment]).toEqual([1, false]);
   });
 });
 

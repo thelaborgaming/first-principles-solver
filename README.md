@@ -1,6 +1,6 @@
 # First Principles Solver — Professional Edition
 
-Milestones 1 to 3: setup, browser storage, backup, dashboard, problem framing, fact ledger, breakdown and assumption audit.
+All six milestones: framing, fact ledger, breakdown, assumption audit, rebuild, comparison, action plan, Markdown and print-to-PDF export, templates, version history, backup, and automated accessibility checks.
 
 ## Privacy
 There is no server and no login. Analyses stay in the browser you type them into (IndexedDB).

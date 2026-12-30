@@ -43,7 +43,7 @@ export function useAutosave<T extends object>(initial: T, schema: z.ZodType<unkn
     };
   }, [flush]);
 
-  function set(key: keyof T, value: string) {
+  function set(key: keyof T, value: unknown) {
     const next = { ...latest.current, [key]: value };
     latest.current = next;
     dirty.current = true;
@@ -60,5 +60,5 @@ export function useAutosave<T extends object>(initial: T, schema: z.ZodType<unkn
     onChange: (e: { target: { value: string } }) => set(key, e.target.value),
   });
 
-  return { draft, errors, status, bind, flush };
+  return { draft, errors, status, bind, flush, set };
 }

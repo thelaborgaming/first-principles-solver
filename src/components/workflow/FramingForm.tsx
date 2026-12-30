@@ -25,7 +25,7 @@ function emptyDraft(id: string): Draft {
   } as Draft;
 }
 
-const toDraft = (p: Problem): Draft => ({ ...emptyDraft(p.id), ...(p as Partial<Draft>) });
+const toDraft = (p: Problem): Draft => ({ ...emptyDraft(p.id), ...(p as unknown as Partial<Draft>) });
 
 function validate(draft: Draft): { value?: Problem; errors: Errors } {
   const result = problemSchema.safeParse({

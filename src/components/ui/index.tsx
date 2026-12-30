@@ -60,6 +60,9 @@ const statuses = {
   missing_evidence: { label: "Missing evidence", icon: "?", tone: "text-assumption" },
   dependency: { label: "Has dependencies", icon: "↳", tone: "text-fact" },
   incomplete: { label: "Truth or root cause missing", icon: "○", tone: "text-unknown" },
+  relies_unproven: { label: "Depends on an unverified claim", icon: "▲", tone: "text-warning" },
+  relies_rejected: { label: "Depends on a rejected claim", icon: "✕", tone: "text-warning" },
+  experiment: { label: "Cheapest experiment", icon: "◎", tone: "text-success" },
   no_reason: { label: "Add a reason", icon: "▲", tone: "text-warning" },
 } as const;
 export type Status = keyof typeof statuses;

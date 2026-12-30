@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button, Card, EmptyState, ErrorState, Field, Input, LoadingState, Select, StatusBadge } from "@/components/ui";
 import { getRepository } from "@/lib/db/dexie";
-import { duplicateAnalysis } from "@/lib/db/duplicate";
+import { duplicateAnalysis, fromTemplate, toTemplate } from "@/lib/db/duplicate";
 import { storageMessage } from "@/lib/db/errors";
 import { newId } from "@/lib/ids";
 import { priorityLabels, statusLabels } from "@/lib/labels";
@@ -58,13 +58,15 @@ export function Dashboard() {
   const setStatus = (p: Tables["problems"], status: Tables["problems"]["status"], done: string) =>
     run(() => getRepository().save({ problems: [{ ...p, status, updatedAt: new Date().toISOString() }] }), done);
 
-  const visible = filterProblems(data.problems, query);
-  const categories = [...new Set(data.problems.map((p) => p.category).filter(Boolean))].sort();
+  const analyses = data.problems.filter((p) => !p.isTemplate);
+  const templates = data.problems.filter((p) => p.isTemplate);
+  const visible = filterProblems(analyses, query);
+  const categories = [...new Set(analyses.map((p) => p.category).filter(Boolean))].sort();
   const filtered = JSON.stringify(query) !== JSON.stringify(defaultQuery);
 
   return (
     <div className="flex flex-col gap-8">
-      {data.problems.length === 0 ? (
+      {analyses.length === 0 ? (
         <EmptyState title="No analyses yet">
           <p>Start with a real problem, or look around the fictional example first.</p>
           <div className="flex flex-wrap gap-3">
@@ -141,6 +143,10 @@ export function Dashboard() {
                           onClick={() => run(() => getRepository().save(duplicateAnalysis(data, p.id, newId, new Date().toISOString())), "Copy created.")}>
                           Duplicate
                         </Button>
+                        <Button variant="secondary" disabled={busy}
+                          onClick={() => run(() => getRepository().save(toTemplate(data, p.id, newId, new Date().toISOString())), "Template saved. Open it and remove any client details.")}>
+                          Save as template
+                        </Button>
                         {p.status === "archived"
                           ? <Button variant="secondary" disabled={busy} onClick={() => setStatus(p, "in_progress", "Analysis restored.")}>Restore from archive</Button>
                           : <Button variant="secondary" disabled={busy} onClick={() => setStatus(p, "archived", "Analysis archived. Change the status filter to see it.")}>Archive</Button>}
@@ -162,6 +168,35 @@ export function Dashboard() {
             </ul>
           )}
         </>
+      )}
+      {templates.length > 0 && (
+        <section aria-labelledby="templates-heading" className="flex flex-col gap-4 border-t border-line pt-6">
+          <h2 id="templates-heading">Templates</h2>
+          <ul className="flex flex-col gap-3">
+            {templates.map((t) => (
+              <li key={t.id}>
+                <Card>
+                  <h3 className="break-words font-semibold">{t.title}</h3>
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    <Button variant="secondary" disabled={busy} aria-label={`Use template ${t.title}`}
+                      onClick={() => run(() => getRepository().save(fromTemplate(data, t.id, newId, new Date().toISOString())), "New analysis created from the template.")}>
+                      Use template
+                    </Button>
+                    <Link href={`${newAnalysis}?id=${encodeURIComponent(t.id)}`} className="inline-flex min-h-11 items-center px-2 underline underline-offset-4">Edit</Link>
+                    <Button variant="quiet" onClick={() => setDeleting(t.id)}>Delete…</Button>
+                  </div>
+                  {deleting === t.id && (
+                    <div role="group" aria-label="Confirm deletion" className="mt-3 flex flex-wrap items-center gap-3">
+                      <span>Delete this template?</span>
+                      <Button disabled={busy} onClick={() => run(() => getRepository().deleteProblem(t.id), "Template deleted.")}>Delete template</Button>
+                      <Button variant="quiet" onClick={() => setDeleting("")}>Keep it</Button>
+                    </div>
+                  )}
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <div aria-live="polite">{message && <p>✓ {message}</p>}</div>
       {error && <ErrorState message={error} />}

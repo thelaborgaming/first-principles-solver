@@ -7,7 +7,7 @@ import type { Snapshot, Tables } from "@/lib/validation/schemas";
 import { StepNav, type Step } from "./StepNav";
 import { useWorkspace } from "./useWorkspace";
 
-export type StepData = Pick<Snapshot, "statements" | "components" | "audits"> & { problem: Tables["problems"] };
+export type StepData = Omit<Snapshot, "problems"> & { problem: Tables["problems"] };
 
 /** Loads the analysis named in the address and shows one step of it. */
 export function StepPage({ step, children }: { step: Step; children: (data: StepData) => ReactNode }) {
@@ -26,8 +26,13 @@ export function StepPage({ step, children }: { step: Step; children: (data: Step
   return (
     <div key={id} className="flex flex-col gap-6">
       <StepNav id={id} current={step} />
-      <p className="break-words text-muted">{problem.title}</p>
-      {children({ problem, statements: mine(workspace.data.statements), components: mine(workspace.data.components), audits: mine(workspace.data.audits) })}
+      <p className="break-words text-muted print:hidden">{problem.title}</p>
+      {children({
+        problem,
+        statements: mine(workspace.data.statements), components: mine(workspace.data.components), audits: mine(workspace.data.audits),
+        solutionBlocks: mine(workspace.data.solutionBlocks), comparisons: mine(workspace.data.comparisons),
+        actionItems: mine(workspace.data.actionItems), exportRecords: mine(workspace.data.exportRecords), versions: mine(workspace.data.versions),
+      })}
     </div>
   );
 }

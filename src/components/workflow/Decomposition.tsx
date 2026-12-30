@@ -50,22 +50,15 @@ function AddComponent({ problemId, parentId, siblings, label, action }:
 function ComponentItem({ node, siblings, index }: { node: Node; siblings: Node[]; index: number }) {
   const { children, ...record } = node;
   const { draft, errors, status, bind, flush } = useAutosave<Component>(record, componentSchema,
-    // Position is owned by the move buttons, so an open editor must not write an old one back.
-    async (value: Component) => {
-      const current = (await getRepository().exportAll()).components.find((c) => c.id === value.id);
-      if (current) await getRepository().updateChild("components", { ...value, position: current.position });
-    });
+    (value: Component) => getRepository().updateChild("components", value));
   const [confirming, setConfirming] = useState(false);
   const nested = countDescendants(node);
 
   async function move(by: number) {
     await flush();
-    const order = [...siblings];
-    [order[index], order[index + by]] = [order[index + by], order[index]];
-    for (const [position, { children: _children, ...row }] of order.entries()) {
-      void _children;
-      await getRepository().updateChild("components", { ...row, position });
-    }
+    const ids = siblings.map((s) => s.id);
+    [ids[index], ids[index + by]] = [ids[index + by], ids[index]];
+    await getRepository().reorder("components", ids);
   }
 
   return (

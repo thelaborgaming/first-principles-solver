@@ -39,3 +39,12 @@
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
 }
+
+@page { margin: 18mm 16mm; }
+@media print {
+  :root, :root[data-theme="dark"] {
+    color-scheme: light;
+    --bg: #FFFFFF; --surface: #FFFFFF; --elevated: #FFFFFF; --text: #1B2623; --text-muted: #4C5753; --border: #D8D2C6; --border-strong: #827C70;
+  }
+  body { font-size: 11pt; }
+}

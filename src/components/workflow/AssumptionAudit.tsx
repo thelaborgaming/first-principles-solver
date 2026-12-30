@@ -8,6 +8,7 @@ import { newId } from "@/lib/ids";
 import { auditLabels } from "@/lib/labels";
 import { auditSchema, type Tables } from "@/lib/validation/schemas";
 import { AreaField, SelectField } from "./fields";
+import { NextStep } from "./NextStep";
 import { StepPage, type StepData } from "./StepPage";
 import { useAutosave } from "./useAutosave";
 
@@ -30,7 +31,7 @@ function AuditItem({ statement, audit }: { statement: Tables["statements"]; audi
         {draft.status !== "unverified" && !draft.reasoning.trim() && <StatusBadge status="no_reason" />}
       </div>
       <details className="mt-2">
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold" aria-label={`Audit: ${statement.text}`}>Question it</summary>
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold" aria-label={`Question it: ${statement.text}`}>Question it</summary>
         <div className="flex flex-col gap-4 pt-2">
           <AreaField label="Why do I believe this?" error={errors.whyBelieved} bound={bind("whyBelieved")} />
           <AreaField label="Is this a law of reality or a convention?" error={errors.lawOrConvention} bound={bind("lawOrConvention")} />
@@ -65,6 +66,7 @@ function AuditList({ problem, statements, audits }: StepData) {
         <strong>Unverified: {count("unverified")}.</strong> Validated: {count("validated")}. Weak: {count("weak")}. Rejected: {count("rejected")}.
       </p>
       <ul className="flex flex-col gap-3">{items.map((s) => <AuditItem key={s.id} statement={s} audit={byStatement.get(s.id)} />)}</ul>
+      <NextStep id={problem.id} step="rebuild">Next: rebuild</NextStep>
     </>
   );
 }
