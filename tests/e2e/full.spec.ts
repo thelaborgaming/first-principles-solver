@@ -105,7 +105,7 @@ test("a newcomer is told what to do", async ({ page }) => {
   await page.screenshot({ path: "test-results-shots/help-home.png", fullPage: true });
   await page.getByRole("link", { name: "Start a new analysis" }).click();
   await expect(page.getByText("Step 1 of 8")).toBeVisible();
-  await expect(page.getByText("Better: “I need to get")).toBeVisible();
+  await expect(page.getByText("Better: “I want money left")).toBeVisible();
   await page.screenshot({ path: "test-results-shots/help-problem.png" });
   await page.getByLabel("Title").fill("Commute");
   await page.getByRole("link", { name: "Next: list the facts" }).click();

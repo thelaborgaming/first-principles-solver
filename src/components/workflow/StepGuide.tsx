@@ -14,7 +14,7 @@ export function StepGuide({ step, startOpen = false }: { step: GuidedStep; start
         <summary className="min-h-11 cursor-pointer py-2 underline underline-offset-4">Example and tips</summary>
         <div className="flex flex-col gap-2 pb-4">
           <p>{guide.why}</p>
-          <p className="font-semibold">Example: getting to a new job</p>
+          <p className="font-semibold">Example: late-night impulse shopping</p>
           <ul className="list-disc pl-5">{guide.example.map((line) => <li key={line}>{line}</li>)}</ul>
           <p><strong>You’re done when:</strong> {guide.done}</p>
         </div>

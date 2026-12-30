@@ -162,7 +162,7 @@ export function FramingForm() {
       {group("Why it matters", <>
         {area("whyItMatters", "Why this problem matters", "What happens if nothing changes?")}
         {area("desiredOutcome", "Desired outcome", "What will be true when it is solved.")}
-        {area("successMetrics", "How you will measure success", "For example: on time on 4 of 5 days.")}
+        {area("successMetrics", "How you will measure success", "For example: no more than 5 orders a month.")}
       </>)}
 
       {group("Constraints", <>
